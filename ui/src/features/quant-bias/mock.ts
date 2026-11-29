@@ -216,8 +216,7 @@ async function analyzeLocus(p: MockProject, locusId: number, position: number) {
     estimate = { beta, sd: Math.sqrt(sse / x.length), r_squared: sst > 0 ? 1 - sse / sst : 0, n_peaks: x.length, n_sets: sets }
   }
   // Correct every mixture's true peaks with β (per-peak inversion, renormalized).
-  for (const [sid, group] of groupBy(points)) {
-    void sid
+  for (const group of groupBy(points).values()) {
     const center = group.reduce((a, q) => a + q.size, 0) / group.length
     const raw = group.map((q) =>
       estimate ? sigmoid(logit(Math.min(0.9999, q.observed_proportion)) - estimate.beta * (q.size - center)) : q.observed_proportion,
