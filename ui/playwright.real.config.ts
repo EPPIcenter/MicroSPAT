@@ -12,5 +12,8 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     viewport: { width: 1280, height: 800 },
+    // Kept with the failed spec's workspace by scripts/e2e-real.mjs (and uploaded by CI).
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
 })

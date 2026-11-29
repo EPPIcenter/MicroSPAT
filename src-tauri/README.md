@@ -52,7 +52,7 @@ To open unsigned builds:
 
 ## Releases (CI)
 
-- `.github/workflows/ci.yml` runs on pull requests and pushes to `master`: Rust fmt, clippy and tests on Linux, the UI's typecheck, lint, tests and build, and cross-platform compilation of the desktop app and standalone server (plus desktop shell unit tests) on Linux, Windows and macOS.
+- `.github/workflows/ci.yml` runs on pull requests and pushes to `master`: Rust fmt, clippy and tests on Linux, the UI's typecheck, lint, tests and build, the Playwright suites (mock mode, and every real-backend spec against a built server), and cross-platform compilation of the desktop app and standalone server (plus desktop shell unit tests) on Linux, Windows and macOS.
 - `.github/workflows/release.yml` runs on a `v*` tag. It checks the version, creates a draft release (automatically marking tags that contain a hyphen, like `v3.0.0-beta.1`, as GitHub pre-releases), then builds the macOS universal app, the Windows x64 app and the Linux x64 app with `tauri-apps/tauri-action`, plus the standalone server for each platform, and attaches everything to the draft. Review the draft and publish it by hand.
 
 ## Verifying a built app (macOS)
