@@ -39,14 +39,24 @@ function markOffered(): void {
   }
 }
 
+/** A modal dialog of the page is open. Its focus trap and pointer lock would hold the tour's card. */
+function dialogOpen(): boolean {
+  return typeof document !== 'undefined' && document.querySelector('[role=dialog],[role=alertdialog]') != null
+}
+
 /**
  * Open the tour's start dialog. The tour moves between pages, so it does not
- * start over unsaved edits.
+ * start over unsaved edits, nor over an open dialog (the native Help menu
+ * can ask while one is open).
  */
 export function openTour(opts: { welcome?: boolean } = {}): void {
   if (useTourStore.getState().phase.kind !== 'idle') return
   if (hasUnsavedChanges()) {
     toast.info('Save or discard your changes first', 'The tour moves between pages.')
+    return
+  }
+  if (dialogOpen()) {
+    toast.info('Close the open dialog first', 'Then start the tour again.')
     return
   }
   markOffered()
