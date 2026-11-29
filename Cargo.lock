@@ -2460,7 +2460,7 @@ dependencies = [
 
 [[package]]
 name = "microspat-core"
-version = "3.0.0-beta.2"
+version = "3.0.0"
 dependencies = [
  "approx",
  "libm",
@@ -2475,7 +2475,7 @@ dependencies = [
 
 [[package]]
 name = "microspat-desktop"
-version = "3.0.0-beta.2"
+version = "3.0.0"
 dependencies = [
  "block2",
  "microspat-engine",
@@ -2493,7 +2493,7 @@ dependencies = [
 
 [[package]]
 name = "microspat-engine"
-version = "3.0.0-beta.2"
+version = "3.0.0"
 dependencies = [
  "csv",
  "dunce",
@@ -2510,7 +2510,7 @@ dependencies = [
 
 [[package]]
 name = "microspat-server"
-version = "3.0.0-beta.2"
+version = "3.0.0"
 dependencies = [
  "axum",
  "clap",

@@ -9,7 +9,7 @@ repository.workspace = true
 [dependencies]
 csv = "1.4.0"
 dunce = "1.0.5"
-microspat-core = { version = "3.0.0-beta.2", path = "../microspat-core", features = ["ts"] }
+microspat-core = { version = "3.0.0", path = "../microspat-core", features = ["ts"] }
 rayon = "1.12.0"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }

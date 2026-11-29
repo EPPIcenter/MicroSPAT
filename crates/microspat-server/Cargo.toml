@@ -10,7 +10,7 @@ repository.workspace = true
 axum = { version = "0.8.9", features = ["multipart"] }
 clap = { version = "4.6.9", features = ["derive"] }
 dirs = "7.0.0"
-microspat-engine = { version = "3.0.0-beta.2", path = "../microspat-engine" }
+microspat-engine = { version = "3.0.0", path = "../microspat-engine" }
 mime_guess = { version = "2.0.5", optional = true }
 open = "5.4.5"
 rust-embed = { version = "8.14.0", optional = true }
