@@ -81,7 +81,7 @@ The server listens on `127.0.0.1:7878` and has no authentication. Bind it to ano
 
 ## What changed from version 2
 
-Version 3 does not open version 2 databases. To move a study over, import its `.fsa` files again and apply the same loci and plate-map CSV files, which keep the version 2 formats. Version 2.0.4 stays on the [releases page](https://github.com/EPPIcenter/MicroSPAT/releases) for studies that you finish in it.
+Version 3 does not open version 2 databases. To move a study over, add its loci, import its `.fsa` files again, and apply its plate maps. Plate-map CSV files keep the version 2 format. Version 2.0.4 stays on the [releases page](https://github.com/EPPIcenter/MicroSPAT/releases) for studies that you finish in it.
 
 - One application and one workspace file replace the Electron shell, the frozen Python server, and the application-wide database.
 - Importing, sizing and checking the quality of a 96-well plate takes about 80 ms. Re-analyzing a locus across 2,000 runs takes about 100 ms.
