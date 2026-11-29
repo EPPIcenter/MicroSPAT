@@ -63,13 +63,17 @@ test('walks every stop of the demo study without changing the page', async ({ pa
   for (const [i, stop] of STOPS.entries()) {
     await expect(tour).toHaveAttribute('data-step', stop)
     await expect(card).toContainText(`${i + 1} of ${STOPS.length}`)
-    if (!NO_TARGET.has(stop)) await expect(page.getByTestId('tour-highlight')).toBeVisible()
+    // The highlight is on this stop's own target, not left over from the previous stop.
+    if (!NO_TARGET.has(stop)) await expect(page.getByTestId('tour-highlight')).toHaveAttribute('data-target-step', stop)
 
     if (stop === 'plate') {
       // The page is locked: neither its shortcuts nor a click on a well get through.
       const panel = page.locator('section[aria-label="Plate"]')
       const inspector = page.getByTestId('well-inspector')
-      const well = await inspector.getAttribute('data-well')
+      // The stop opens a plate at a well; read the well once the inspector shows it.
+      await expect(page).toHaveURL(/\/plates\/\d+\?(.*&)?well=\w+/)
+      const well = new URL(page.url()).searchParams.get('well')
+      await expect(inspector).toHaveAttribute('data-well', well ?? '')
       await page.keyboard.press('s')
       // The Signal view (S) would show its locus picker.
       await expect(panel.getByLabel('Locus')).toHaveCount(0)
@@ -96,12 +100,20 @@ test('walks every stop of the demo study without changing the page', async ({ pa
   // The tour ends where the work starts.
   await expect(page).toHaveURL(/\/plates\/\d+/)
 
+  // The page behind is inert while the tour runs: Enter on a control there does nothing.
   // Esc leaves at any stop, and the page works again.
   await openTour(page)
   await page.getByTestId('tour-start').click()
   await expect(tour).toHaveAttribute('data-step', 'sidebar')
+  await expect(page.locator('#root')).toHaveAttribute('inert', '')
+  // A click on the card's text takes focus off its buttons; Shift+Tab then goes to the last one.
+  await page.getByTestId('tour-card').getByRole('heading').click()
+  await expect(page.getByTestId('tour-next')).not.toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByTestId('tour-next')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(tour).toHaveCount(0)
+  await expect(page.locator('#root')).not.toHaveAttribute('inert')
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Loci', exact: true }).click()
   await expect(page).toHaveURL(/\/loci$/)
 
@@ -136,5 +148,5 @@ test('a first launch with an empty workspace offers the tour and loads the demo 
   await page.keyboard.press('ArrowRight')
   await expect(tour).toHaveAttribute('data-step', 'plate')
   await expect(page.getByTestId('plate-detail')).toHaveAttribute('data-plate', /^DEMO-/)
-  await expect(page.getByTestId('tour-highlight')).toBeVisible()
+  await expect(page.getByTestId('tour-highlight')).toHaveAttribute('data-target-step', 'plate')
 })

@@ -133,6 +133,7 @@ watching = false
 await page.locator('[data-tour="workspace-menu"]').click()
 await page.getByRole('menuitem', { name: /New workspace/ }).click()
 await page.getByText('No plates yet').waitFor()
+watching = true
 await page.getByRole('button', { name: 'Import plates' }).last().click()
 await settle(page, '[role=dialog]')
 await shot(page, 'import-plates')
