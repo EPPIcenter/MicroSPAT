@@ -1,7 +1,8 @@
 # Checks for pull requests and pushes to master: Rust format, clippy, tests,
 # and cargo-deny (licenses/advisories), UI format, typecheck, type-aware lint,
-# unit tests, build, Playwright E2E, and cross-platform compilation of the
-# desktop app and standalone server on Linux, Windows, and macOS.
+# unit tests, build, Playwright E2E (in mock mode and against the engine), and
+# cross-platform compilation of the desktop app and standalone server on
+# Linux, Windows, and macOS.
 name: CI
 
 on:
@@ -101,6 +102,58 @@ jobs:
         working-directory: ui
       - run: pnpm e2e
         working-directory: ui
+
+  # Every e2e/*.real.spec.ts against a real engine: one server with a fresh
+  # demo workspace per spec file (ui/scripts/e2e-real.mjs). The mock-mode job
+  # above cannot see a change that breaks the UI against the engine.
+  ui-e2e-real:
+    name: UI E2E against the engine (Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # LTO only slows this build. The optimization level stays at 3: the specs
+      # wait on real analyses, and their timeouts assume an optimized engine.
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.94.0
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ci-e2e-real
+          cache-on-failure: true
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: ui
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: ui
+
+      # The server needs none of the Tauri system packages.
+      - name: Build the server
+        run: cargo build --release -p microspat-server
+
+      # first-run.real.spec.ts imports these plates; without them it skips itself.
+      - name: Generate synthetic plates
+        run: |
+          for seed in 11 12 13; do
+            cargo run --release -p microspat-engine --example synth_plate -- "$RUNNER_TEMP/synth" "$seed"
+          done
+
+      - run: pnpm e2e:real -j 2
+        working-directory: ui
+        env:
+          MICROSPAT_E2E_SYNTH_DIR: ${{ runner.temp }}/synth
 
   cross-platform:
     name: Build (${{ matrix.name }})
