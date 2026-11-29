@@ -4,9 +4,9 @@
  * `openTour()` shows a start dialog; the tour needs the demo study, so the
  * dialog loads it when the workspace lacks it. While the tour runs, a layer
  * over the whole window dims the page, highlights the element the step
- * points at, and takes all pointer and keyboard input: the tour shows the
- * workspace, it cannot change it. Page shortcuts stay off as well, because
- * the card is a dialog (`lib/keys`).
+ * points at, and takes all pointer and keyboard input, and `#root` is inert:
+ * the tour shows the workspace, it cannot change it. Page shortcuts stay off
+ * as well, because the card is a dialog (`lib/keys`).
  *
  * On the first launch with an empty workspace the start dialog opens by
  * itself, once per computer.
@@ -41,11 +41,11 @@ function useFirstLaunchOffer() {
   useEffect(() => {
     if (tourWasOffered()) return
     let cancelled = false
-    qc.fetchQuery({ queryKey: plateKeys.list, queryFn: () => api.list_plates() })
+    // Silent: without an engine the shell says so itself.
+    qc.fetchQuery({ queryKey: plateKeys.list, queryFn: () => api.list_plates(), meta: { silent: true } })
       .then((plates) => {
         if (!cancelled && plates.length === 0) openTour({ welcome: true })
       })
-      // No engine yet: the shell reports that itself.
       .catch(() => {})
     return () => {
       cancelled = true
@@ -66,14 +66,17 @@ function TourIntro({ welcome }: { welcome: boolean }) {
 
   const start = useMutation({
     mutationFn: async (): Promise<TourContext> => {
-      if (!hasDemo) await api.load_demo_data()
-      const [p, pr, s] = await Promise.all([api.list_plates(), api.list_projects({}), api.list_samples()])
-      const found = findDemo(p, pr, s)
+      const lists = () => Promise.all([api.list_plates(), api.list_projects({}), api.list_samples()])
+      // Fresh lists, not the dialog's: they can lag a demo load that just finished.
+      let found = findDemo(...(await lists()))
+      if (!found) {
+        await api.load_demo_data()
+        found = findDemo(...(await lists()))
+      }
       if (!found) throw new Error('The demo study is not complete in this workspace.')
       const plate = await api.get_plate({ id: found.plateId })
       return { ...found, failedWell: firstFailedWell(plate.wells) }
     },
-    onSuccess: beginTour,
     meta: { errorTitle: 'Could not start the tour' },
   })
   const loadError = plates.error ?? projects.error ?? samples.error
@@ -92,7 +95,12 @@ function TourIntro({ welcome }: { welcome: boolean }) {
           <Button onClick={closeTour} data-testid="tour-cancel">
             {welcome ? 'Not now' : 'Cancel'}
           </Button>
-          <Button variant="primary" disabled={!loaded || busy} onClick={() => start.mutate()} data-testid="tour-start">
+          <Button
+            variant="primary"
+            disabled={!loaded || busy}
+            onClick={() => start.mutate(undefined, { onSuccess: beginTour })}
+            data-testid="tour-start"
+          >
             {busy && <Spinner className="size-3" />}
             {hasDemo ? 'Start the tour' : 'Load the demo study and start'}
           </Button>
@@ -105,7 +113,7 @@ function TourIntro({ welcome }: { welcome: boolean }) {
           you click can change the workspace.
         </p>
         {loadError && (
-          <p className="flex gap-2 rounded-md bg-bad-soft px-2.5 py-2 text-xs text-bad" role="alert">
+          <p className="flex gap-2 rounded-md bg-danger-soft px-2.5 py-2 text-xs text-danger" role="alert">
             <TriangleAlert size={14} className="mt-0.5 shrink-0" />
             <span>Could not read workspace status: {loadError instanceof Error ? loadError.message : String(loadError)}</span>
           </p>
@@ -160,6 +168,8 @@ function visibleRect(selector: string): Rect | null {
 interface Tracked {
   rect: Rect | null
   viewport: Size
+  /** The step whose target `rect` is; null while none is found. */
+  stepId: string | null
 }
 
 /**
@@ -168,7 +178,7 @@ interface Tracked {
  * step's rectangle is kept, so the highlight glides instead of blinking.
  */
 function useTarget(selector: string | undefined, stepId: string): Tracked {
-  const [tracked, setTracked] = useState<Tracked>(() => ({ rect: null, viewport: windowSize() }))
+  const [tracked, setTracked] = useState<Tracked>(() => ({ rect: null, viewport: windowSize(), stepId: null }))
   useEffect(() => {
     let frame = 0
     let shown = false
@@ -178,10 +188,14 @@ function useTarget(selector: string | undefined, stepId: string): Tracked {
       if (shown || rect != null || selector == null || performance.now() - started > TARGET_WAIT_MS) {
         shown = true
         const viewport = windowSize()
+        const found = rect ? stepId : null
         setTracked((prev) =>
-          sameRect(prev.rect, rect) && prev.viewport.width === viewport.width && prev.viewport.height === viewport.height
+          sameRect(prev.rect, rect) &&
+          prev.viewport.width === viewport.width &&
+          prev.viewport.height === viewport.height &&
+          prev.stepId === found
             ? prev
-            : { rect, viewport },
+            : { rect, viewport, stepId: found },
         )
       }
       frame = requestAnimationFrame(tick)
@@ -203,7 +217,18 @@ function TourOverlay({ index, context }: { index: number; context: TourContext }
   const cardRef = useRef<HTMLDivElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   const [cardSize, setCardSize] = useState<Size>({ width: 360, height: 240 })
-  const { rect, viewport } = useTarget(step?.target, step?.id ?? '')
+  const { rect, viewport, stepId: targetStep } = useTarget(step?.target, step?.id ?? '')
+
+  // The page behind is inert while the tour runs: no focus, clicks or screen
+  // reader reach it, and a dialog's focus trap there cannot pull focus back.
+  useEffect(() => {
+    const root = document.getElementById('root')
+    if (!root) return
+    root.inert = true
+    return () => {
+      root.inert = false
+    }
+  }, [])
 
   // Open the step's page. Only when the step changes: the page then owns its URL.
   const here = useRef(location)
@@ -232,6 +257,7 @@ function TourOverlay({ index, context }: { index: number; context: TourContext }
   useLayoutEffect(() => {
     keys.current = (e) => {
       e.stopPropagation()
+      const onCard = e.target instanceof Node && !!cardRef.current?.contains(e.target)
       if (e.key === 'Escape') {
         e.preventDefault()
         closeTour()
@@ -246,7 +272,12 @@ function TourOverlay({ index, context }: { index: number; context: TourContext }
         e.preventDefault()
         const buttons = [...(cardRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
         const i = buttons.findIndex((b) => b === document.activeElement)
-        buttons[(i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus()
+        // From outside the card (after a click on its text), Tab goes to the first button and Shift+Tab to the last.
+        const next = i < 0 ? (e.shiftKey ? buttons.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length
+        buttons[next]?.focus()
+      } else if (!onCard) {
+        // A key aimed anywhere else (Enter or Space on a focused control) has no effect.
+        e.preventDefault()
       }
     }
   })
@@ -262,7 +293,7 @@ function TourOverlay({ index, context }: { index: number; context: TourContext }
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[70]"
+      className="pointer-events-auto fixed inset-0 z-[70]"
       data-testid="tour"
       data-step={step.id}
       data-placement={position.placement}
@@ -273,6 +304,7 @@ function TourOverlay({ index, context }: { index: number; context: TourContext }
           className="pointer-events-none absolute rounded-md outline-2 outline-accent transition-[left,top,width,height] duration-200 motion-reduce:transition-none"
           style={{ ...highlight, boxShadow: `0 0 0 200vmax ${DIM}` }}
           data-testid="tour-highlight"
+          data-target-step={targetStep ?? undefined}
         />
       ) : (
         <div className="pointer-events-none absolute inset-0" style={{ background: DIM }} />
@@ -301,13 +333,19 @@ function TourOverlay({ index, context }: { index: number; context: TourContext }
             <X size={14} />
           </Button>
         </div>
-        <h2 id={titleId} className="mt-1 text-sm font-semibold">
-          {step.title}
-        </h2>
-        <div className="mt-1.5 space-y-2 text-[13px] leading-relaxed text-muted" aria-live="polite">
-          {step.body.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
+        {/* Focus stays on Next, so the new stop is announced from here: number, title and text. */}
+        <div aria-live="polite">
+          <span className="sr-only">
+            Stop {at + 1} of {steps.length}.
+          </span>
+          <h2 id={titleId} className="mt-1 text-sm font-semibold">
+            {step.title}
+          </h2>
+          <div className="mt-1.5 space-y-2 text-[13px] leading-relaxed text-muted">
+            {step.body.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
         </div>
         <ProgressBar value={(at + 1) / steps.length} label="Tour progress" className="mt-3 h-1" />
         <div className="mt-3 flex items-center gap-1.5">

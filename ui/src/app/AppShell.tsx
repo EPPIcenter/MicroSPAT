@@ -427,7 +427,7 @@ function WorkspaceMenu() {
         <DropdownMenuItem onSelect={() => actions.current.load_demo_data?.()} disabled={demo.isPending || demoRunning}>
           <Sparkles /> Load demo data
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => openTour()}>
+        <DropdownMenuItem onSelect={() => actions.current.start_tour?.()}>
           <Compass /> Take the tour
         </DropdownMenuItem>
       </DropdownMenuContent>
