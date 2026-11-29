@@ -14,9 +14,13 @@
 //   MICROSPAT_E2E_UI_DIR     built UI to serve (default: ui/dist, built first unless --no-build)
 //   MICROSPAT_E2E_SYNTH_DIR  synthetic FSA plates for import tests (passed through; specs skip those tests without it)
 //   MICROSPAT_E2E_KEEP=1     keep the temp workspaces (they are kept anyway when a spec fails)
+//
+// Each spec's directory (under the system temp dir, which TMPDIR sets) holds
+// its workspace, the Playwright report, traces and screenshots of failed
+// tests (test-results/), and, when the spec failed, the server's log.
 // Extra arguments after `--` go to `playwright test`.
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -145,7 +149,19 @@ async function runSpec(spec, uiDir) {
     const report = join(dir, 'report.json')
     const r = await run(
       'pnpm',
-      ['exec', 'playwright', 'test', '--config', 'playwright.real.config.ts', `e2e/${spec}`, '--reporter=list,json', ...passthrough],
+      // A per-spec --output: specs run in parallel, and each run empties its output directory first.
+      [
+        'exec',
+        'playwright',
+        'test',
+        '--config',
+        'playwright.real.config.ts',
+        `e2e/${spec}`,
+        '--reporter=list,json',
+        '--output',
+        join(dir, 'test-results'),
+        ...passthrough,
+      ],
       {
         capture: true,
         env: { MICROSPAT_E2E_URL: url, PLAYWRIGHT_JSON_OUTPUT_NAME: report },
@@ -160,6 +176,7 @@ async function runSpec(spec, uiDir) {
     children.delete(server)
   }
   result.seconds = Math.round((Date.now() - started) / 1000)
+  if (result.code !== 0) writeFileSync(join(dir, 'server.log'), serverLog)
   if (result.code === 0 && process.env.MICROSPAT_E2E_KEEP !== '1') rmSync(dir, { recursive: true, force: true })
   else result.dir = dir
   return result

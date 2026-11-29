@@ -220,6 +220,8 @@ test('corrects ladder sizes explicitly and previews the result', async ({ page }
   await page.goto('/plates')
   await openPlate(page, 'DEMO-2')
   await well(page, 'A08').click()
+  // The inspector keeps the previous well on screen until A08 loads.
+  await expect(page.getByTestId('well-label')).toHaveText('A08')
   await editLadder(page)
   const reason = page.getByTestId('ladder-reason')
 
@@ -265,6 +267,7 @@ test('asks before leaving unsaved ladder edits', async ({ page }) => {
   await page.goto('/plates')
   await openPlate(page, 'DEMO-2')
   await well(page, 'A09').click()
+  await expect(page.getByTestId('well-label')).toHaveText('A09')
   await editLadder(page)
   await clickAt(page, w.ladder_candidates[0]!.index)
   await expect(page.getByTestId('ladder-unsaved')).toBeVisible()
@@ -533,7 +536,8 @@ test.describe('import, plate map, delete', () => {
   test('deletes the imported plate', async ({ page }) => {
     await page.goto('/plates')
     const list = page.getByRole('grid', { name: 'Plates' })
-    await list.getByText(SYNTH_NAME, { exact: true }).click()
+    // Opening it waits for the selection: /plates first opens DEMO-1.
+    await openPlate(page, SYNTH_NAME)
     await page.getByRole('button', { name: 'Delete selected plate' }).click()
     const confirm = page.getByRole('alertdialog')
     await expect(confirm).toContainText(`Delete plate ${SYNTH_NAME}?`)

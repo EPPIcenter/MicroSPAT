@@ -51,6 +51,9 @@ test('ladder: create, edit, duplicate label error, delete', async ({ page }) => 
   await page.getByRole('button', { name: 'Create ladder' }).click()
   await expect(page).toHaveURL(/\/ladders\/\d+$/)
   await expect(row(page, 'Ladders', label)).toBeVisible()
+  // The URL changes before the route renders: wait for the saved ladder's
+  // editor, or the edit below lands in the closing new-ladder form.
+  await expect(page.getByRole('button', { name: 'Duplicate', exact: true })).toBeVisible()
 
   // Edit a fitting parameter and save.
   await page.getByLabel('Min peak height').fill('350')
@@ -202,7 +205,11 @@ test('loci: CSV import with preview, then a locus set from them', async ({ page 
   // Clean up: the set, then both loci at once.
   await page.goto('/locus-sets')
   await row(page, 'Locus sets', `${set} renamed`).click()
-  await page.getByRole('button', { name: 'Delete' }).click()
+  // Scoped to the set's form: until the route renders, the page still shows the first set's.
+  await page
+    .getByRole('form', { name: `Locus set ${set} renamed` })
+    .getByRole('button', { name: 'Delete' })
+    .click()
   await confirmDelete(page)
   await expect(row(page, 'Locus sets', `${set} renamed`)).toHaveCount(0)
   await page.goto('/loci')
@@ -247,7 +254,8 @@ test('samples: filter, change designation, open a run trace, in-use refusal', as
   page.on('request', (r) => r.url().includes('/api/rpc/') && calls.push(r.url().split('/api/rpc/')[1]!))
   await page.getByRole('button', { name: 'Set designation' }).click()
   await page.getByRole('menuitem', { name: 'Positive control' }).click()
-  await expect(page.getByText('9 samples set to positive control')).toBeVisible()
+  // Exact: while the toast is announced, a screen-reader copy reads "Notification …".
+  await expect(page.getByText('9 samples set to positive control', { exact: true })).toBeVisible()
   for (const b of ['D1-S001', 'D1-S005', 'D1-S009']) await expect(row(page, 'Samples', b)).toContainText('Pos. control')
   expect(calls.filter((c) => c === 'set_samples_designation')).toHaveLength(1)
   expect(calls.filter((c) => c === 'update_sample')).toHaveLength(0)
