@@ -205,7 +205,11 @@ test('loci: CSV import with preview, then a locus set from them', async ({ page 
   // Clean up: the set, then both loci at once.
   await page.goto('/locus-sets')
   await row(page, 'Locus sets', `${set} renamed`).click()
-  await page.getByRole('button', { name: 'Delete' }).click()
+  // Scoped to the set's form: until the route renders, the page still shows the first set's.
+  await page
+    .getByRole('form', { name: `Locus set ${set} renamed` })
+    .getByRole('button', { name: 'Delete' })
+    .click()
   await confirmDelete(page)
   await expect(row(page, 'Locus sets', `${set} renamed`)).toHaveCount(0)
   await page.goto('/loci')
