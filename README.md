@@ -6,7 +6,7 @@ MicroSPAT (Microsatellite Parameterized Analysis Tools) analyzes capillary elect
 
 It is built for samples that are mixtures of genomes, such as malaria infections that contain several parasite clones. A sample can carry any number of alleles at a locus, at very unequal proportions, and a real minor allele can sit exactly where a major allele's stutter falls. MicroSPAT makes no diploid assumptions. It models stutter from your own data, estimates each sample's multiplicity of infection (MOI), assigns each peak a probability of being a true allele, and reports within-sample allele proportions corrected for amplification bias.
 
-Version 3 is a rewrite and is currently in **beta**. It is a single desktop application with no Python, no separate server to start, and one file per analysis. The `v3.0.0-beta.1` pre-release is on the [releases page](https://github.com/EPPIcenter/MicroSPAT/releases); please report issues on [GitHub](https://github.com/EPPIcenter/MicroSPAT/issues).
+Version 3 is a rewrite and is currently in **beta**. It is a single desktop application with no Python, no separate server to start, and one file per analysis. The `v3.0.0-beta.2` pre-release is on the [releases page](https://github.com/EPPIcenter/MicroSPAT/releases); please report issues on [GitHub](https://github.com/EPPIcenter/MicroSPAT/issues).
 
 ## Install
 
