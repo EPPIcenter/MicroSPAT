@@ -194,7 +194,7 @@ To check signal strength, click **Signal** above the grid. The Signal view shows
 
 ### Check plate quality
 
-MicroSPAT checks each plate's quality automatically when you import it. The **Quality** column in the plate list shows the worst severity found (**Problem**, **Warning**, or **Note**) and the issue count, or **No issues** when everything is within the limits.
+MicroSPAT checks each plate's quality automatically when you import it. The **Quality** column in the plate list shows an icon for the worst severity found (**Problem**, **Warning**, or **Note**) and the number of issues. Hold the pointer over it to read the severity. A plate with everything within the limits shows **No issues**.
 
 To inspect a plate's report, open the **Plate quality** tab beside the grid, or click the quality indicator in the plate header. The report lists issues worst first, each with the numbers behind it and what to do. Click an issue to outline its wells on the grid, or click a well button in an issue card to open that well's trace. Below the issues, the panel shows the plate's dye-to-dye pull-up matrix, crosstalk between nearby capillaries, and any signal in negative controls once a plate map is applied.
 
