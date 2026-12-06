@@ -27,7 +27,7 @@ calling = []
 ts = ["dep:ts-rs"]
 
 [dev-dependencies]
-approx = "0.5.1"
+approx = "0.7.0"
 
 [[example]]
 name = "plate_timing"
